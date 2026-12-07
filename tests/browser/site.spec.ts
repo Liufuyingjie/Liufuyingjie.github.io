@@ -200,7 +200,7 @@ test("the six paper fields survive a draft restore, publish, and edit prefill", 
   const editor = page.getByRole("textbox", { name: "笔记正文" });
   await expect(fields).toHaveCount(6);
   for (const field of [title, subtitle, venueType, venueName, date, area, editor]) await expect(field).toBeVisible();
-  await expect(date).toHaveAttribute("type", "date");
+  await expect(date).toHaveAttribute("type", "text");
   await expect(venueType.getByRole("option", { name: "期刊", exact: true })).toBeAttached();
   await expect(venueType.getByRole("option", { name: "会议", exact: true })).toBeAttached();
 

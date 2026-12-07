@@ -17,15 +17,22 @@ const templates: Array<{ id: NoteTemplate; name: string; hint: string }> = [
   { id: "free", name: "研究随记", hint: "专题梳理，或自由写作" },
 ];
 
-function Field({ label, value, onChange, className, type = "text", placeholder, multiline = false, required = false }: {
+function publicationDateError(value: string) {
+  return value.trim() && !parsePublicationDate(value) ? "请输入有效的发布日期，格式为 YYYY-MM-DD，例如 2026-12-07。" : "";
+}
+
+function Field({ label, value, onChange, className, placeholder, multiline = false, required = false, validate }: {
   label: string; value: string; onChange: (value: string) => void; className?: string;
-  type?: "text" | "date"; placeholder?: string; multiline?: boolean; required?: boolean;
+  placeholder?: string; multiline?: boolean; required?: boolean; validate?: (value: string) => string;
 }) {
   return <label className={className ? styles.field + " " + className : styles.field}>
     <span>{label}</span>
     {multiline
       ? <textarea rows={3} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder}/>
-      : <input type={type} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} required={required}/>}
+      : <input type="text" value={value} onChange={event => {
+        event.target.setCustomValidity(validate?.(event.target.value) || "");
+        onChange(event.target.value);
+      }} placeholder={placeholder} required={required}/>}
   </label>;
 }
 
@@ -71,6 +78,8 @@ export default function NewNoteForm({ mode = "new", slug, sourceSha, existingMet
             venueType: parsed.form.venueType ?? initialForm?.venueType,
             publicationDate: parsed.form.publicationDate ?? (parsePublicationDate(parsed.form.year) || initialForm?.publicationDate),
           }, existingMetadata);
+          // Preserve partially typed dates in drafts so the writer can finish them.
+          if (typeof parsed.form.publicationDate === "string") form.publicationDate = parsed.form.publicationDate;
           setPendingDraft({ ...parsed, form });
         }
       }
@@ -181,6 +190,11 @@ export default function NewNoteForm({ mode = "new", slug, sourceSha, existingMet
   }
   function dismissDraft() { try { localStorage.removeItem(draftKey); } catch {} setPendingDraft(null); }
   function exportMarkdown() {
+    if (form.kind === "paper" && publicationDateError(form.publicationDate)) {
+      setError(publicationDateError(form.publicationDate));
+      return;
+    }
+    setError("");
     const exportSlug = slug || `${form.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 55) || "note"}-${Date.now()}`;
     const markdown = buildNoteMarkdown(form, exportSlug, editing ? existingMetadata : undefined);
     const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
@@ -195,6 +209,7 @@ export default function NewNoteForm({ mode = "new", slug, sourceSha, existingMet
     if (pendingDraft || saving) return;
     setError(""); setSaved(null);
     if (!form.title.trim()) { setError(form.kind === "paper" ? "请填写论文题目。" : "请填写记录标题。"); return; }
+    if (form.kind === "paper" && publicationDateError(form.publicationDate)) { setError(publicationDateError(form.publicationDate)); return; }
     if (!plainText(form.body.replace(/^#{1,6}[^\n]*$/gm, "")).trim()) { setError("请至少写下一段自己的理解，不能只发布空模板。"); return; }
     if (!online) { setError("预览环境不会写入你的线上仓库，请导出 Markdown，或部署后再登录发布。"); return; }
     if (!token || !login) { setError("草稿已保留，请先使用 GitHub 登录，再发布。"); return; }
@@ -305,8 +320,8 @@ export default function NewNoteForm({ mode = "new", slug, sourceSha, existingMet
             </label>
             <Field className={styles.venueName} label="期刊/会议名称" value={form.journal}
               onChange={value => setField("journal", value)} placeholder="例如 CVPR、TPAMI"/>
-            <Field className={styles.publicationDate} label="发布日期" type="date" value={form.publicationDate}
-              onChange={value => setField("publicationDate", value)}/>
+            <Field className={styles.publicationDate} label="发布日期" value={form.publicationDate}
+              onChange={value => setField("publicationDate", value)} placeholder="YYYY-MM-DD，例如 2026-12-07" validate={publicationDateError}/>
             <Field className={styles.researchField} label="领域" value={form.tags}
               onChange={value => setField("tags", value)} placeholder="多个领域用逗号分隔"/>
           </div>

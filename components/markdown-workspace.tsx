@@ -1,10 +1,10 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import DOMPurify from "dompurify";
-import { marked } from "marked";
+import { markdownAttributes, markdownTags, renderMarkdown } from "../shared/markdown";
 import styles from "./markdown-workspace.module.css";
 
 type View = "write" | "split" | "preview";
-type Format = "heading" | "bold" | "list" | "link" | "code";
+type Format = "heading" | "bold" | "list" | "link" | "code" | "math";
 
 const views: Array<{ id: View; label: string }> = [
   { id: "write", label: "撰写" },
@@ -18,6 +18,7 @@ const formats: Array<{ id: Format; label: string; symbol: string; shortcut?: str
   { id: "list", label: "列表", symbol: "•" },
   { id: "link", label: "链接", symbol: "[]", shortcut: "Control+K Meta+K" },
   { id: "code", label: "代码", symbol: "</>" },
+  { id: "math", label: "公式", symbol: "∑" },
 ];
 
 type Replacement = {
@@ -53,6 +54,11 @@ function replacementFor(format: Format, value: string, start: number, end: numbe
   if (format === "heading" || format === "list") return lineFormat(format, value, start, end);
 
   let selected = value.slice(start, end);
+  if (format === "math") {
+    const formula = selected || "E = mc^2";
+    const before = (start && value[start - 1] !== "\n" ? "\n" : "") + "$$\n";
+    return { start, end, text: before + formula + "\n$$\n", selectionStart: before.length, selectionEnd: before.length + formula.length };
+  }
   if (format === "link") {
     const url = "https://";
     const label = "[" + (selected || "链接文字") + "](";
@@ -100,7 +106,11 @@ export default function MarkdownWorkspace({ value, previewMarkdown, onChange }: 
   const showPreview = activeView !== "write";
   const deferredMarkdown = useDeferredValue(previewMarkdown);
   const previewHtml = useMemo(() => (
-    showPreview ? DOMPurify.sanitize(marked.parse(deferredMarkdown, { gfm: true, async: false })) : ""
+    showPreview ? renderMarkdown(deferredMarkdown, html => DOMPurify.sanitize(html, {
+      ALLOWED_TAGS: markdownTags,
+      ALLOWED_ATTR: [...new Set(Object.values(markdownAttributes).flat())],
+      ALLOW_DATA_ATTR: false,
+    })).html : ""
   ), [deferredMarkdown, showPreview]);
 
   useEffect(() => {
@@ -165,6 +175,7 @@ export default function MarkdownWorkspace({ value, previewMarkdown, onChange }: 
         {showEditor && <button type="button" className={styles.jump} onClick={jumpToEnd}>跳到文末</button>}
       </div>
     </div>
+    <p className={styles.syntaxHint}>支持 Markdown、表格、任务列表、脚注和代码高亮；行内公式用 $…$ 或 \(…\)，独立公式用 $$…$$ 或 \[…\]。</p>
     <div className={styles.documents} data-view={activeView}>
       <div className={styles.editorPane} hidden={!showEditor} data-text={value}>
         <textarea

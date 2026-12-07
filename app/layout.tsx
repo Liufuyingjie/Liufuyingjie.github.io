@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import MaterialMotion from "../components/material-motion";
 import { site } from "../data/site";
 import "./globals.css";
+import "katex/dist/katex.min.css";
 export const metadata: Metadata = {
   metadataBase: new URL(site.homepageUrl),
   title: { default: `${site.name} · 理解，而不是收藏。`, template: `%s · ${site.name}` },
