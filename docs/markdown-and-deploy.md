@@ -1,10 +1,12 @@
 # Markdown 写笔记与重新部署
 
-本次更新将「写笔记 / 编辑笔记」的发布日期改为直接输入，并统一编辑器预览与发布后文章的 Markdown 解析规则。
+首页显示论文原题、中文题目、发表时间、领域和期刊或会议。点击领域可以筛选记录。详情页使用相同底色，首页的波浪和浮动效果不会跟随进入正文。
 
 ## 1. 日期直接填写
 
 在「发布日期」中输入 `YYYY-MM-DD`，例如 `2026-12-07`。不再弹出日期选择器，也可以留空。
+
+旧笔记只记录了发表年份时，首页会显示年份。新笔记没有填写发表时间时，首页会隐藏时间。
 
 `2026-02-30` 等无效日期会提示修正，避免导出或发布时悄悄丢失日期。尚未写完的日期会随本机草稿保留。
 
@@ -54,51 +56,50 @@ $$
 
 公式样式与字体随网站打包，不依赖外部公式 CDN。草稿、导出与发布保存的仍是原始 Markdown 文本。
 
-## 4. 在本地查看修改
+## 4. 本地预览与检查
 
-打开 PowerShell，执行：
+在 PowerShell 中进入网站仓库，使用 Node.js 22.12 或更高版本。
 
 ```powershell
-cd C:\Users\lfyj\Liufuyingjie.github.io
+Set-Location "C:\Users\lfyj\Liufuyingjie.github.io"
 npm ci
 npm run dev
 ```
 
-打开 <http://localhost:3000/new/> 查看写笔记页面。停止本地服务时，在终端按 `Ctrl+C`。
+打开 [本地首页](http://localhost:3000/) 或 [写笔记](http://localhost:3000/new/)。按 `Ctrl+C` 停止服务。
 
-本次增加了公式、脚注与代码高亮依赖，因此需要重新运行 `npm ci`。
+笔记存放在私有仓库 `Liufuyingjie/blog-content`。如果本地没有 `content/papers/*.md`，首页会显示“还没有记录”。这不影响线上部署。GitHub Actions 会在构建时自动拉取笔记。
 
-## 5. 提交并发布到 GitHub Pages
-
-先检查并构建：
+如需在本地复核，停止开发服务后执行以下命令。
 
 ```powershell
-cd C:\Users\lfyj\Liufuyingjie.github.io
-npm ci
 npm run check
 npm run lint
 npm run build
-git status
 ```
 
-确认 `git status` 中是本次网站修改，然后提交并推送：
+## 5. 重新发布到 GitHub Pages
+
+这次只更新网站。无需重新部署 Cloudflare Worker，也无需提交 `out/`、`node_modules/` 或私有笔记。
 
 ```powershell
-git add README.md app/globals.css app/layout.tsx components/markdown-workspace.tsx components/markdown-workspace.module.css components/new-note-form.tsx lib/markdown.ts shared/markdown.ts package.json package-lock.json tests/markdown.test.ts tests/browser/markdown-editor.spec.ts tests/browser/site.spec.ts docs/markdown-and-deploy.md
-git commit -m "Improve note date input and Markdown math rendering"
+Set-Location "C:\Users\lfyj\Liufuyingjie.github.io"
+git status --short --branch
+git diff --stat
+```
+
+确认当前分支为 `main`，列出的改动都属于本次更新，再执行以下命令。
+
+```powershell
+git add -u -- app components lib tests docs
+git commit -m "Refresh the notes homepage, waves and publication date input"
 git push origin main
 ```
 
-接下来：
+1. 打开 [Deploy Next.js to GitHub Pages](https://github.com/Liufuyingjie/Liufuyingjie.github.io/actions/workflows/deploy.yml)，选择刚推送的提交。
+2. 等待 `build` 和 `deploy` 都成功，再打开 [线上首页](https://liufuyingjie.github.io/)，按 `Ctrl+F5` 强制刷新。
+3. 确认首页记录只显示题目和论文信息，点击领域可以筛选。进入笔记确认背景静止，再点「编辑笔记」检查日期能直接输入。系统开启“减少动态效果”时首页动画也会静止。
 
-1. 打开 [仓库 Actions](https://github.com/Liufuyingjie/Liufuyingjie.github.io/actions)。
-2. 查看 `Deploy Next.js to GitHub Pages` 工作流，等待 `build` 与 `deploy` 都成功。
-3. 打开 [线上写笔记页面](https://liufuyingjie.github.io/new/)，按 `Ctrl+F5` 强制刷新。
+若推送被拒绝且提示远端有新提交，先运行 `git pull --rebase origin main`，解决可能出现的冲突后重新推送。如构建失败，请查看 Actions 的失败步骤。若停在 `Checkout private notes`，检查仓库 `Settings → Secrets and variables → Actions` 中的 `CONTENT_TOKEN` 是否仍可读取私有笔记。
 
-仓库已有 `.github/workflows/deploy.yml`，推送到 `main` 会自动构建并发布。GitHub 的 `Settings → Pages → Build and deployment → Source` 应为 `GitHub Actions`；见 [GitHub 官方说明](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
-
-这次仅修改网站前端，无需重新部署 Cloudflare Worker。私有笔记仓库的 `CONTENT_TOKEN` 继续使用原有设置，笔记正文仍由现有流程在构建时拉取。无需提交 `out/`、`node_modules/` 或私有笔记文件。
-
-如果推送提示远端有新提交，先运行 `git pull --rebase origin main`，解决可能出现的冲突后再次 `git push origin main`。如果 Actions 报错，先查看失败步骤；私有笔记拉取失败时，检查 `Settings → Secrets and variables → Actions` 中已有的 `CONTENT_TOKEN` 是否仍然有效。
-
-只更新私有笔记内容时，可在 Actions 中打开工作流并点击 `Run workflow` 立即重建，否则沿用每 30 分钟自动重建的设置。
+以后只改笔记内容时，可在上述工作流页面选择 **Run workflow** 立即重建，也可等待每 30 分钟一次的定时构建。网站代码有改动时，仍需先提交并推送代码。

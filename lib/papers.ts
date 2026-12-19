@@ -2,18 +2,27 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { parse } from "yaml";
-import { splitFrontMatter, plainText, type NoteKind, type NoteTemplate } from "../shared/note-format";
+import { parsePublicationDate, splitFrontMatter, plainText, type NoteKind, type NoteTemplate } from "../shared/note-format";
 
 export type Paper = {
   slug: string; title: string; subtitle: string; eyebrow: string; date: string;
   readingStatus: string; kind: NoteKind; template: NoteTemplate;
   summary: string; tags: string[]; createdAt: string; updatedAt: string;
-  body: string; metadata: Record<string, unknown>; contentSha: string; readMinutes: number; meta: Array<{ label: string; value: string }>;
+  body: string; metadata: Record<string, unknown>; contentSha: string; meta: Array<{ label: string; value: string }>;
   sections: Array<{ number: string; title: string; content: string }>;
 };
 
 const PAPERS_DIR = path.join(process.cwd(), "content", "papers");
 const str = (value: unknown) => value === undefined || value === null ? "" : String(value);
+
+// New notes also store a fallback year in date, even when the author left the date blank.
+export function publicationTime({ publicationDate, year, date }: Record<string, unknown>) {
+  const fullDate = parsePublicationDate(publicationDate ?? (parsePublicationDate(year) || date));
+  if (fullDate) return fullDate;
+  const legacyYear = parsePublicationDate(year) ? "" : str(year);
+  const source = legacyYear || (publicationDate == null ? str(date) : "");
+  return source.match(/(?:19|20)\d{2}/)?.[0] ?? "";
+}
 
 function inferredTags(title: string, data: Record<string, unknown>) {
   const source = `${title} ${str(data.task)} ${str(data.model)}`;
@@ -25,8 +34,6 @@ function inferredTags(title: string, data: Record<string, unknown>) {
   if (/VPR|place recognition|AnyLoc/i.test(source)) result.push("视觉位置识别");
   if (/patch/i.test(source)) result.push("Patch Tokens");
   if (/哈希|hash|EET/i.test(source)) result.push("深度哈希");
-  if (!result.length && data.kind === "journal") result.push("研究随记");
-  if (!result.length) result.push("图像检索");
   return result;
 }
 
@@ -52,14 +59,11 @@ function parsePaperFile(filename: string): Paper {
   const summary = plainText(summarySource).slice(0, 160);
   const suppliedTags = Array.isArray(data.tags) ? data.tags.map(str) : str(data.tags).split(/[,，;；]/);
   const tags = [...new Set(suppliedTags.map(s => s.trim()).filter(Boolean))];
-  const text = plainText(body);
-  const chinese = (text.match(/[\u3400-\u9fff]/g) || []).length;
-  const english = text.replace(/[\u3400-\u9fff]/g, " ").split(/\s+/).filter(Boolean).length;
   return {
     slug, title, subtitle: str(data.subtitle), eyebrow: str(data.eyebrow) || "Paper Note",
     date: str(data.date || data.year), readingStatus: str(data.readingStatus) || (kind === "paper" ? "阅读笔记" : "研究随记"),
-    kind, template, summary, tags: tags.length ? tags : inferredTags(title, data),
-    createdAt: str(data.createdAt), updatedAt: str(data.updatedAt), body, metadata: data, contentSha, readMinutes: Math.max(1, Math.ceil(chinese / 450 + english / 220)), meta, sections,
+    kind, template, summary, tags: data.tags == null ? inferredTags(title, data) : tags,
+    createdAt: str(data.createdAt), updatedAt: str(data.updatedAt), body, metadata: data, contentSha, meta, sections,
   };
 }
 

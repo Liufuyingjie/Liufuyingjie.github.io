@@ -1,11 +1,41 @@
-.waves {
+.sky, .flight, .gulls, .waves {
   position: absolute;
-  z-index: 2;
-  inset: auto 0 -1px;
-  height: clamp(44px, 6.4vw, 70px);
-  overflow: hidden;
-  color: var(--bg);
   pointer-events: none;
+}
+
+.sky {
+  inset: -12% -15%;
+  background:
+    radial-gradient(ellipse 32% 47% at 38% 74%, light-dark(#c0e3ff, #204369), transparent 100%),
+    radial-gradient(ellipse 30% 52% at 62% 66%, light-dark(#cde2ff, #273f73), transparent 100%);
+  transform-origin: 50% 75%;
+}
+
+.flight {
+  overflow: visible;
+  right: 14%;
+  top: 33%;
+  width: clamp(190px, 21vw, 350px);
+  color: light-dark(#74a8e1, #84b2e5);
+}
+
+.plane {
+  filter: drop-shadow(1px 6px 6px #3477c542);
+  transform-origin: 83% 27%;
+}
+
+.gulls {
+  width: clamp(110px, 12vw, 210px);
+  left: 16%;
+  top: 37%;
+  color: light-dark(#6094c8, #a8cff8);
+  opacity: .7;
+}
+
+.waves {
+  inset: auto 0 -1px;
+  height: clamp(108px, 9.6vw, 162px);
+  overflow: hidden;
 }
 
 .waveTrack {
@@ -14,52 +44,93 @@
   width: 200%;
   height: 100%;
   transform: translateX(var(--wave-rest));
+  transform-origin: bottom;
 }
 
 .distant {
-  --wave-duration: 29s;
-  --wave-delay: -6s;
-  --wave-rest: -10.35%;
-  fill-opacity: .24;
+  --wave-duration: 16s;
+  --wave-delay: -4s;
+  --wave-rest: -12.5%;
+  color: light-dark(#8abfff, #335b98);
+  opacity: .6;
 }
 
 .middle {
-  --wave-duration: 23s;
-  --wave-delay: -13s;
-  --wave-rest: -21.74%;
+  --wave-duration: 12s;
+  --wave-delay: -7s;
+  --wave-rest: -21%;
   --wave-direction: reverse;
-  fill-opacity: .55;
+  color: light-dark(#75b9f4, #2a638b);
+  opacity: .68;
 }
 
 .near {
-  --wave-duration: 19s;
-  --wave-delay: -11s;
-  --wave-rest: -28.95%;
+  --wave-duration: 9s;
+  --wave-delay: -5s;
+  --wave-rest: -28%;
+  color: light-dark(#eff8ff, #1b304a);
 }
 
-.foam {
+.crest {
   fill: none;
-  stroke: color-mix(in srgb, currentColor 55%, #cff7f6);
-  stroke-opacity: .32;
-  stroke-width: 1.2px;
+  stroke: light-dark(#fff, #b4dcff);
+  stroke-opacity: .62;
+  stroke-width: 1.4px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .sky { animation: glow 12s ease-in-out infinite alternate; }
+  .gulls { animation: glide 8s ease-in-out infinite alternate; }
+  .flight { animation: glide 6s ease-in-out -4s infinite alternate-reverse; }
+  .plane { animation: tilt 4s ease-in-out infinite alternate; }
+  .trail { animation: trace 1.6s linear infinite; }
   .waveTrack {
-    animation: wave-drift var(--wave-duration) linear var(--wave-delay) infinite var(--wave-direction, normal);
-  }
-
-  .homeTitle {
-    animation: title-settle 620ms var(--motion-spring);
+    animation:
+      drift var(--wave-duration) linear var(--wave-delay) infinite var(--wave-direction, normal),
+      swell calc(var(--wave-duration) * .26) ease-in-out var(--wave-delay) infinite alternate;
   }
 }
 
-@keyframes wave-drift {
+@keyframes glow {
+  from { transform: translate(-4%, 3%) scale(.96); }
+  to { transform: translate(4%, -2%) scale(1.09); }
+}
+
+@keyframes glide {
+  from { transform: translate(-5px, 6px); }
+  to { transform: translate(6px, -7px); }
+}
+
+@keyframes tilt {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(5deg); }
+}
+
+@keyframes trace { to { stroke-dashoffset: -10; } }
+@keyframes drift {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
 }
 
-@keyframes title-settle {
-  from { transform: translateY(6px) scale(.975); }
-  to { transform: translateY(0) scale(1); }
+@keyframes swell {
+  from { scale: 1 .78; }
+  to { scale: 1 1.06; }
+}
+
+@media (max-width: 800px) {
+  .flight { right: 6%; }
+  .gulls { left: 9%; }
+}
+
+@media (max-width: 640px) {
+  .flight { width: 36%; right: 3%; top: 49%; }
+  .gulls { width: 18%; left: 3%; top: 48%; }
+  .sky { inset-inline: -52%; }
+  .waves { height: 84px; }
+  .waveTrack { width: 280%; }
+}
+
+@media (max-width: 380px) {
+  .flight { right: 2%; top: 39%; }
+  .trail { display: none; }
 }

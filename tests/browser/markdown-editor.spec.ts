@@ -27,6 +27,7 @@ test("typed dates validate, survive draft recovery, and export with the untouche
   await page.reload();
   await page.getByRole("button", { name: "恢复草稿", exact: true }).click();
   await expect(date).toHaveValue("2026-02-30");
+  expect(await date.evaluate((input: HTMLInputElement) => input.checkValidity())).toBe(false);
   await date.fill("2028-02-29");
   expect(await date.evaluate((input: HTMLInputElement) => input.checkValidity())).toBe(true);
   await page.getByLabel("论文题目", { exact: true }).fill("Markdown check");

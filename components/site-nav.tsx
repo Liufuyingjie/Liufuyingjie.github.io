@@ -18,7 +18,13 @@ export default function SiteNav({ overlay = false }: { overlay?: boolean }) {
   const links = [["/", "首页"], ["/archives/", "归档"], ["/tags/", "标签"], ["/about/", "关于"]];
   return <nav className={`site-nav ${overlay ? "nav-overlay" : "nav-solid"} ${scrolled ? "nav-scrolled" : ""} ${open ? "nav-open" : ""}`} aria-label="主导航">
     <div className="nav-shell">
-      <Link className="brand" href="/" onClick={() => setOpen(false)}>{site.name}<span className="brand-dot">.</span></Link>
+      <Link className="brand" href="/" onClick={() => setOpen(false)}>
+        <svg width="34" height="32" viewBox="0 0 36 32" fill="none" aria-hidden="true">
+          <path d="M2 16C8 3 16 3 22 7s9 3 12 1c-3 9-10 11-17 7S7 12 2 16Z" fill="#69b7fc"/>
+          <path d="M1 23c5-9 12-8 18-5s10 3 16-1c-6 13-14 11-21 7-5-3-9-3-13-1Z" fill="#3678e6"/>
+        </svg>
+        {site.name}
+      </Link>
       <div className="nav-right">
         <div className="nav-links" id="primary-navigation">
           {links.map(([href, label]) => <Link key={href} href={href} className={pathname === href ? "active" : ""} aria-current={pathname === href ? "page" : undefined} onClick={() => setOpen(false)}>{label}</Link>)}

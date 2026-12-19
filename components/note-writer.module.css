@@ -225,6 +225,10 @@
 .venueType { grid-column: span 2; }
 .venueName { grid-column: span 4; }
 .publicationDate, .researchField { grid-column: span 3; }
+.publicationDate > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 4px; }
+.publicationDate span { font-size: 11px; color: var(--muted); }
+.publicationDate input { font-variant-numeric: tabular-nums; }
+.publicationDate input:user-invalid { border-color: light-dark(#ad3838, #ff9999); }
 
 .title .field {
   font-weight: 650;
@@ -348,6 +352,10 @@
   .settingsContents[data-expanded="false"] { display: none; }
   .template strong { font-size: .8125rem; }
   .template span { display: none; }
+}
+
+@media (max-width: 359px) {
+  .publicationDate span { display: none; }
 }
 
 @media (max-width: 340px) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "yaml";
-import { getAllPapers } from "../lib/papers";
+import { getAllPapers, publicationTime } from "../lib/papers";
 import { buildNoteMarkdown, emptyNoteInput, normalizeNoteInput, parsePublicationDate, splitFrontMatter, templateBody } from "../shared/note-format";
 import { renderMarkdown } from "../lib/markdown";
 
@@ -41,6 +41,16 @@ test("structured edits update metadata, retain custom text, and do not duplicate
   const body = splitFrontMatter(buildNoteMarkdown(input, "test")).body;
   assert.equal((body.match(/## 01 论文基础信息/g) || []).length, 1);
   assert.match(body, /Updated/); assert.match(body, /A custom annotation/); assert.match(body, /Kept exactly/);
+});
+
+test("the listing uses a paper's publication time without inventing a date for a new note", () => {
+  assert.equal(publicationTime({ publicationDate: "2024-02-09", date: "2026", year: "2022" }), "2024-02-09");
+  assert.equal(publicationTime({ date: "2022-12-03", year: "2022 · Vol. 4" }), "2022-12-03");
+  assert.equal(publicationTime({ year: "2022 · Vol. 4" }), "2022");
+  assert.equal(publicationTime({ date: 2022 }), "2022");
+  assert.equal(publicationTime({ publicationDate: "", date: "2026", createdAt: "2026-12-19" }), "");
+  assert.equal(publicationTime({ publicationDate: "", date: "2022", year: "2022-12-03" }), "");
+  assert.equal(publicationTime({ createdAt: "2026-12-19" }), "");
 });
 
 test("publication dates require a real calendar day without guessing from incomplete dates", () => {

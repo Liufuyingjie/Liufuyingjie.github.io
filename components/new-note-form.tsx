@@ -21,19 +21,31 @@ function publicationDateError(value: string) {
   return value.trim() && !parsePublicationDate(value) ? "请输入有效的发布日期，格式为 YYYY-MM-DD，例如 2026-12-07。" : "";
 }
 
-function Field({ label, value, onChange, className, placeholder, multiline = false, required = false, validate }: {
+function Field({ label, value, onChange, className, placeholder, multiline = false, required = false }: {
   label: string; value: string; onChange: (value: string) => void; className?: string;
-  placeholder?: string; multiline?: boolean; required?: boolean; validate?: (value: string) => string;
+  placeholder?: string; multiline?: boolean; required?: boolean;
 }) {
   return <label className={className ? styles.field + " " + className : styles.field}>
     <span>{label}</span>
     {multiline
       ? <textarea rows={3} value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder}/>
-      : <input type="text" value={value} onChange={event => {
-        event.target.setCustomValidity(validate?.(event.target.value) || "");
-        onChange(event.target.value);
-      }} placeholder={placeholder} required={required}/>}
+      : <input type="text" value={value} onChange={event => onChange(event.target.value)}
+          placeholder={placeholder} required={required}/>}
   </label>;
+}
+
+function PublicationDateField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  // A restored draft can contain a partially typed date without firing an input event.
+  useEffect(() => { input.current?.setCustomValidity(publicationDateError(value)); }, [value]);
+  return <div className={styles.field + " " + styles.publicationDate}>
+    <div>
+      <label htmlFor="publication-date">发布日期</label>
+      <span id="date-hint">YYYY-MM-DD</span>
+    </div>
+    <input id="publication-date" ref={input} type="text" autoComplete="off" spellCheck={false}
+      aria-describedby="date-hint" placeholder="例 2026-12-07" value={value} onChange={event => onChange(event.target.value)}/>
+  </div>;
 }
 
 type Props = { mode?: "new" | "edit"; slug?: string; sourceSha?: string; existingMetadata?: Record<string, unknown>; initialForm?: NoteInput };
@@ -320,8 +332,10 @@ export default function NewNoteForm({ mode = "new", slug, sourceSha, existingMet
             </label>
             <Field className={styles.venueName} label="期刊/会议名称" value={form.journal}
               onChange={value => setField("journal", value)} placeholder="例如 CVPR、TPAMI"/>
-            <Field className={styles.publicationDate} label="发布日期" value={form.publicationDate}
-              onChange={value => setField("publicationDate", value)} placeholder="YYYY-MM-DD，例如 2026-12-07" validate={publicationDateError}/>
+            <PublicationDateField value={form.publicationDate} onChange={value => {
+              if (error && error === publicationDateError(form.publicationDate)) setError("");
+              setField("publicationDate", value);
+            }}/>
             <Field className={styles.researchField} label="领域" value={form.tags}
               onChange={value => setField("tags", value)} placeholder="多个领域用逗号分隔"/>
           </div>
@@ -354,7 +368,7 @@ export default function NewNoteForm({ mode = "new", slug, sourceSha, existingMet
           {form.kind === "journal" && <details className={styles.details}>
             <summary>文章信息 <span>可选</span></summary>
             <div className={styles.metadata}>
-              <Field label="一句话理解 / 首页摘要" value={form.summary} onChange={value => setField("summary", value)}
+              <Field label="一句话理解 / 摘要" value={form.summary} onChange={value => setField("summary", value)}
                 placeholder="留空时从正文提取" multiline/>
               <Field label="副标题" value={form.subtitle} onChange={value => setField("subtitle", value)}
                 placeholder="用一句话概括"/>

@@ -9,6 +9,7 @@ import paperActions from "../../../components/delete-paper-button.module.css";
 import ArticleToc from "../../../components/article-toc";
 import { getPaper, getAllPapers, getPaperStaticParams } from "../../../data/papers";
 import { renderMarkdown } from "../../../lib/markdown";
+import { publicationTime } from "../../../lib/papers";
 export function generateStaticParams() { return getPaperStaticParams(); }
 export const dynamicParams = false;
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -20,6 +21,7 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   const paper = getPaper((await params).slug);
   if (!paper) notFound();
   const { html, headings } = renderMarkdown(paper.body);
+  const date = paper.kind === "paper" ? publicationTime(paper.metadata) : paper.createdAt.slice(0, 10);
   const all = getAllPapers();
   const index = all.findIndex(p => p.slug === paper.slug);
   const before = all[index - 1]; const after = all[index + 1];
@@ -27,19 +29,15 @@ export default async function PaperPage({ params }: { params: Promise<{ slug: st
   return <>
     <SiteNav overlay/>
     <header className="masthead article-masthead">
-      <div className="masthead-shade"/>
       <div className="article-hero-copy shell">
         <div className="article-hero-label">{paper.kind === "paper" ? "PAPER NOTE" : "RESEARCH JOURNAL"}</div>
         <h1>{paper.title}</h1>
         {paper.subtitle && <p className="article-hero-subtitle">{paper.subtitle}</p>}
         <div className="article-hero-meta">
-          <span>{paper.kind === "paper" ? `${paper.date} 年论文` : paper.createdAt.slice(0, 10)}</span>
-          <i>·</i><span>{paper.readingStatus}</span><i>·</i><span>约 {paper.readMinutes} 分钟</span>
+          {date && <><time dateTime={date}>{date}</time><i>·</i></>}
+          <span>{paper.readingStatus}</span>
         </div>
       </div>
-      <svg className="masthead-waves" viewBox="0 0 1440 55" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 30C250 60 420 18 720 37S1180 60 1440 29V55H0Z" fill="var(--bg)"/>
-      </svg>
     </header>
     <main id="main-content" className="article-layout shell">
       <article className="article-content">
