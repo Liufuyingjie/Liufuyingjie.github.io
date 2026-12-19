@@ -88,17 +88,18 @@ git status --short --branch
 git diff --stat
 ```
 
-确认当前分支为 `main`，列出的改动都属于本次更新，再执行以下命令。
+确认当前分支为 `main`，列出的改动都属于本次更新，再执行以下命令。首次发布浮动图片时务必提交 `public/images/notes-gallery.webp`，仅用 `git add -u` 会漏掉新文件。
 
 ```powershell
 git add -u -- app components lib tests docs
-git commit -m "Refresh the notes homepage, waves and publication date input"
+git add -- public/images/notes-gallery.webp
+git commit -m "Add floating photos and translucent panels to the notes site"
 git push origin main
 ```
 
 1. 打开 [Deploy Next.js to GitHub Pages](https://github.com/Liufuyingjie/Liufuyingjie.github.io/actions/workflows/deploy.yml)，选择刚推送的提交。
 2. 等待 `build` 和 `deploy` 都成功，再打开 [线上首页](https://liufuyingjie.github.io/)，按 `Ctrl+F5` 强制刷新。
-3. 确认首页记录只显示题目和论文信息，点击领域可以筛选。进入笔记确认背景静止，再点「编辑笔记」检查日期能直接输入。系统开启“减少动态效果”时首页动画也会静止。
+3. 在桌面端把鼠标移到一张图片上，确认只有该图片放大，移开后恢复浮动。手机会根据屏幕宽度精简图片，详情页保持静态。系统开启“减少动态效果”时首页也会停止浮动。
 
 若推送被拒绝且提示远端有新提交，先运行 `git pull --rebase origin main`，解决可能出现的冲突后重新推送。如构建失败，请查看 Actions 的失败步骤。若停在 `Checkout private notes`，检查仓库 `Settings → Secrets and variables → Actions` 中的 `CONTENT_TOKEN` 是否仍可读取私有笔记。
 

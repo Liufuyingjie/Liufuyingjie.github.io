@@ -2,8 +2,6 @@
   position: sticky;
   top: 0;
   height: 64px;
-  background: var(--nav-bg);
-  backdrop-filter: blur(12px);
 }
 
 .shell {
@@ -197,9 +195,6 @@
 
 .paperInfo {
   padding: 14px 15px 15px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 68%, var(--bg));
 }
 
 .paperInfoHeading {
@@ -242,12 +237,16 @@
   line-height: 1.45;
 }
 
-.templates, .details {
-  padding: 13px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 68%, var(--bg));
+.paperInfo, .templates, .details {
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  background: linear-gradient(120deg, var(--glass-glint), transparent 55%) var(--panel);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
+
+.templates, .details { padding: 13px; }
 
 .templates h2 {
   margin: 0 0 8px;

@@ -26,35 +26,19 @@ function Ocean() {
   </div>;
 }
 
-function PaperPlane() {
-  return <svg className={styles.flight} aria-hidden="true" viewBox="0 0 340 166" fill="none">
-    <path className={styles.trail} d="M3 151C73 119 119 136 141 110C160 87 129 69 119 96C102 146 213 115 257 55"
-      stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="3 7"/>
-    <g className={styles.plane}>
-      <path d="M230 32 329 6 264 47Z" fill="url(#wing)"/>
-      <path d="m264 47 65-41-59 49-3 22Z" fill="#6da6ea"/>
-      <path d="m267 77 3-22 18 9Z" fill="#4983d2"/>
-      <path d="M270 55 329 6 304 75Z" fill="url(#wing)"/>
-      <path d="m230 32 99-26-25 69" stroke="#fff" strokeWidth="1.3" strokeLinejoin="round"/>
-    </g>
-    <defs>
-      <linearGradient id="wing" x1="292" y1="16" x2="308" y2="73" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#fff"/><stop offset="1" stopColor="#b6d7ff"/>
-      </linearGradient>
-    </defs>
-  </svg>;
+const photos = ["tulips", "garden", "puppy", "mountain", "cherries", "print"] as const;
+
+function FloatingGallery() {
+  return <div className={`floating-gallery ${styles.gallery}`} aria-hidden="true">
+    {photos.map(photo => <span key={photo} className={`floating-photo ${styles.photo} ${styles[photo]}`}/>)}
+  </div>;
 }
 
 export default function Masthead({ title, subtitle, home = false }: { title?: string; subtitle?: string; home?: boolean }) {
   return <header className={`masthead ${home ? "masthead-home" : "masthead-inner"}`}>
     {home && <>
       <div className={styles.sky} aria-hidden="true"/>
-      <svg className={styles.gulls} aria-hidden="true" viewBox="0 0 210 100" fill="currentColor">
-        <path d="M1 43q18-5 28 6 6-13 27-15-19 5-26 22Q18 43 1 43Z"/>
-        <path d="M67 13q9-1 18 4 6-10 20-10-13 3-19 15-8-7-19-9Z"/>
-        <path d="M106 73q21-4 35 10 19-19 46-13-28-1-46 20-12-14-35-17Z"/>
-      </svg>
-      <PaperPlane/>
+      <FloatingGallery/>
       <Ocean/>
     </>}
     <div className="masthead-copy">

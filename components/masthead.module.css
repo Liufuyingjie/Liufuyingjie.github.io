@@ -1,4 +1,4 @@
-.sky, .flight, .gulls, .waves {
+.sky, .gallery, .waves {
   position: absolute;
   pointer-events: none;
 }
@@ -6,30 +6,85 @@
 .sky {
   inset: -12% -15%;
   background:
-    radial-gradient(ellipse 32% 47% at 38% 74%, light-dark(#c0e3ff, #204369), transparent 100%),
-    radial-gradient(ellipse 30% 52% at 62% 66%, light-dark(#cde2ff, #273f73), transparent 100%);
+    radial-gradient(ellipse 39% 62% at 49% 54%, light-dark(#fff, #2c2c30), transparent),
+    radial-gradient(ellipse 26% 47% at 68% 70%, light-dark(#ebe9e6, #252526), transparent);
   transform-origin: 50% 75%;
 }
 
-.flight {
-  overflow: visible;
-  right: 14%;
-  top: 33%;
-  width: clamp(190px, 21vw, 350px);
-  color: light-dark(#74a8e1, #84b2e5);
+.gallery {
+  z-index: 1;
+  inset: 0;
+  max-width: 1600px;
+  margin-inline: auto;
 }
 
-.plane {
-  filter: drop-shadow(1px 6px 6px #3477c542);
-  transform-origin: 83% 27%;
+/* One 3 × 2 sprite. A 1% inset on each edge keeps neighboring cells out of the crop. */
+.photo {
+  position: absolute;
+  display: block;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  aspect-ratio: 4 / 5;
+  translate: -50% -50%;
+  rotate: var(--tilt);
+  border-radius: 11% / 8.8%;
+  background: url("/images/notes-gallery.webp") var(--crop) / 306% 204% no-repeat;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 4%),
+    0 3px 5px rgb(0 0 0 / 6%),
+    0 12px 24px -6px rgb(0 0 0 / 19%);
+  pointer-events: auto;
+  transition: scale .36s var(--motion-standard), rotate .36s var(--motion-standard),
+    box-shadow .36s var(--motion-standard);
 }
 
-.gulls {
-  width: clamp(110px, 12vw, 210px);
-  left: 16%;
-  top: 37%;
-  color: light-dark(#6094c8, #a8cff8);
-  opacity: .7;
+.tulips {
+  --crop: .5% 1%;
+  --x: 10.5%; --y: 49%; --size: 9.4%; --tilt: -9deg;
+  --period: 6.7s; --phase: -2.2s;
+  z-index: 2;
+}
+
+.garden {
+  --crop: 50% 1%;
+  --x: 18.7%; --y: 62%; --size: 7.7%; --tilt: 4deg;
+  --period: 7.8s; --phase: -4.6s;
+}
+
+.puppy {
+  --crop: 99.5% 1%;
+  --x: 26.5%; --y: 42%; --size: 6.8%; --tilt: -5deg;
+  --period: 6.1s; --phase: -5s;
+}
+
+.mountain {
+  --crop: .5% 99%;
+  --x: 73%; --y: 43%; --size: 7.1%; --tilt: 6deg;
+  --period: 7.4s; --phase: -3.5s;
+}
+
+.cherries {
+  --crop: 50% 99%;
+  --x: 81%; --y: 62%; --size: 7.3%; --tilt: -6deg;
+  --period: 6.4s; --phase: -1.4s;
+}
+
+.print {
+  --crop: 99.5% 99%;
+  --x: 89%; --y: 49%; --size: 9%; --tilt: 10deg;
+  --period: 7.1s; --phase: -5.9s;
+  z-index: 2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .photo:hover {
+    z-index: 3;
+    scale: 1.13;
+    rotate: calc(var(--tilt) * .8);
+    box-shadow: 0 5px 10px rgb(0 0 0 / 8%), 0 20px 40px -8px rgb(0 0 0 / 26%);
+    animation-play-state: paused;
+  }
 }
 
 .waves {
@@ -80,10 +135,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .sky { animation: glow 12s ease-in-out infinite alternate; }
-  .gulls { animation: glide 8s ease-in-out infinite alternate; }
-  .flight { animation: glide 6s ease-in-out -4s infinite alternate-reverse; }
-  .plane { animation: tilt 4s ease-in-out infinite alternate; }
-  .trail { animation: trace 1.6s linear infinite; }
+  .photo { animation: float-photo var(--period) ease-in-out var(--phase) infinite; }
   .waveTrack {
     animation:
       drift var(--wave-duration) linear var(--wave-delay) infinite var(--wave-direction, normal),
@@ -96,17 +148,11 @@
   to { transform: translate(4%, -2%) scale(1.09); }
 }
 
-@keyframes glide {
-  from { transform: translate(-5px, 6px); }
-  to { transform: translate(6px, -7px); }
+@keyframes float-photo {
+  0%, 100% { transform: translate(-2px, -6px); }
+  50% { transform: translate(2px, 6px); }
 }
 
-@keyframes tilt {
-  from { transform: rotate(-3deg); }
-  to { transform: rotate(5deg); }
-}
-
-@keyframes trace { to { stroke-dashoffset: -10; } }
 @keyframes drift {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
@@ -117,20 +163,38 @@
   to { scale: 1 1.06; }
 }
 
-@media (max-width: 800px) {
-  .flight { right: 6%; }
-  .gulls { left: 9%; }
+@media (max-width: 1050px) {
+  .tulips { --x: 8%; --size: 10%; }
+  .garden { --x: 16%; --size: 8.5%; }
+  .puppy { --x: 24%; --size: 7.5%; }
+  .mountain { --x: 76%; --size: 7.5%; }
+  .cherries { --x: 84%; --size: 8.5%; }
+  .print { --x: 92%; --size: 10%; }
+}
+
+@media (max-width: 760px) {
+  .puppy, .mountain { display: none; }
+  .tulips, .print { --size: 13%; }
+  .tulips { --x: 10%; }
+  .print { --x: 90%; }
+  .garden, .cherries { --size: 10%; --y: 65%; }
+  .garden { --x: 20%; }
+  .cherries { --x: 80%; }
 }
 
 @media (max-width: 640px) {
-  .flight { width: 36%; right: 3%; top: 49%; }
-  .gulls { width: 18%; left: 3%; top: 48%; }
+  .tulips, .print { --size: min(14.5%, 75px); --y: 48%; }
+  .tulips { --x: 11%; }
+  .print { --x: 89%; }
+  .garden, .cherries { --size: min(12.5%, 64px); --y: 68%; }
+  .garden { --x: 18.5%; }
+  .cherries { --x: 81.5%; }
   .sky { inset-inline: -52%; }
   .waves { height: 84px; }
   .waveTrack { width: 280%; }
 }
 
-@media (max-width: 380px) {
-  .flight { right: 2%; top: 39%; }
-  .trail { display: none; }
+@media (max-width: 359px) {
+  .garden, .cherries { display: none; }
+  .tulips, .print { --y: 51%; }
 }

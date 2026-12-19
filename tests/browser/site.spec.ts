@@ -54,6 +54,43 @@ test("homepage waves move continuously and become static with reduced motion", a
   await expect(frame).toHaveCount(0);
 });
 
+test("home photos float, enlarge individually on hover, and adapt to motion and screen size", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const gallery = page.locator(".floating-gallery");
+  const photos = gallery.locator(".floating-photo:visible");
+  await expect(gallery).toHaveAttribute("aria-hidden", "true");
+  await expect(photos).toHaveCount(6);
+  await expect.poll(() => photos.evaluateAll(elements => elements.every(element =>
+    element.getAnimations({ subtree: true }).some(animation =>
+      animation.playState === "running" && animation.effect?.getTiming().iterations === Infinity),
+  ))).toBe(true);
+
+  const widths = () => photos.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().width));
+  const before = await widths();
+  // The photo never settles at a fixed position. Move directly to its current center.
+  const center = await photos.first().evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  await page.mouse.move(center.x, center.y);
+  await expect.poll(async () => (await widths())[0]).toBeGreaterThan(before[0] * 1.08);
+  const enlarged = await widths();
+  for (let i = 1; i < before.length; i++) expect(enlarged[i]).toBeCloseTo(before[i], 1);
+  await page.mouse.move(0, 0);
+  await expect.poll(async () => (await widths())[0]).toBeCloseTo(before[0], 1);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => gallery.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await photos.count()).toBeGreaterThan(0);
+  expect(await photos.count()).toBeLessThan(6);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.goto("/about/");
+  await expect(gallery).toHaveCount(0);
+});
+
 test("an unverified session cannot show deletion controls", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("yingjie-research-session", "mock-expired-session"));
   const rejected = page.waitForResponse(response => new URL(response.url()).pathname === "/api/me" && response.status() === 401);
